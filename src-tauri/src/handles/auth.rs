@@ -1,8 +1,18 @@
+use std::sync::OnceLock;
+
+use tauri::{
+	AppHandle,
+	Manager,
+	Emitter,
+
+};
+
 use crate::service::{ 
 	api::post,
 	keyring::save,
-	keyring::register
 };
+
+static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
 
 #[tauri::command]
 pub async fn auth(user: String, pss: String) -> Result<bool, String> {
@@ -25,6 +35,20 @@ pub async fn auth(user: String, pss: String) -> Result<bool, String> {
 				let _ = save("user_vector", &user_vec);
 				let _ = save("credential", &credential);
 
+				// redirect
+				
+				let app = APP_HANDLE
+				    .get()
+				    .ok_or_else(|| "AppHandle not initialized".to_string())?;
+
+				let window = app
+				    .get_webview_window("main")
+				    .ok_or_else(|| "window main not found".to_string())?;
+								
+				window
+				    .emit("redirect", "./main/main.html")
+				    .map_err(|e| e.to_string())?;
+
 				return Ok(true);
 			}
 			return Err("failed to get credential".to_string());
@@ -34,4 +58,8 @@ pub async fn auth(user: String, pss: String) -> Result<bool, String> {
 			return Err(e.to_string());
 		}
 	}
+}
+
+pub fn app_handle_lock(app: &AppHandle) {
+	let _ = APP_HANDLE.set(app.clone());
 }

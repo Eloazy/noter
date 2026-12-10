@@ -2,7 +2,10 @@
 mod handles;
 mod service;
 
-use handles::auth::auth;
+use handles::auth::{
+    auth,
+    app_handle_lock
+};
 use service::keyring::register;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -13,6 +16,8 @@ pub fn run() {
             println!("║  GitHub: https://github.com/Eloazy/noter");
             println!("╚═════════════════════════════════════════");
             println!("");
+
+            app_handle_lock(app.handle());
 
             let x = register("user_vector");
             match x {
@@ -41,15 +46,6 @@ pub fn run() {
                     // ignore, stay in login page
                 }
             };
-
-
-
-            let app_handle = app.handle().clone();
-
-            tauri::async_runtime::spawn(async move {
-
-            });
-
             Ok(())
         })
         .plugin(tauri_plugin_opener::init())

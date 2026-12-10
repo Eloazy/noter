@@ -1,3 +1,5 @@
+const { listen } = window.__TAURI__.event;
+
 async function send(e) {
     e.preventDefault();
     const u = document.getElementById('usuario').value;
@@ -17,3 +19,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('loginForm');
     form.addEventListener('submit', send);
 })
+
+await listen("redirect", (e) => {
+    window.location.href = e.payload
+});
