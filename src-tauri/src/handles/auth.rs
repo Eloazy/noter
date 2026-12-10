@@ -1,14 +1,21 @@
-use crate::service::{ api::post, keyring::save, keyring::register };
+use std::sync::OnceLock;
 
-/* neeed create another command to try auto login
- * if false return 0 to frontend and stay the login page
- * if true -> return 1 to frontend and auto skip
- * in frontend after skipped test credential, if false auto-login
- * if false return to login page, if true save the new credential
-*/
+use tauri::{
+	AppHandle,
+	Manager,
+	Emitter,
+
+};
+
+use crate::service::{ 
+	api::post,
+	keyring::save,
+};
+
+static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
 
 #[tauri::command]
-pub async fn auth(user: String, pss: String) {
+pub async fn auth(user: String, pss: String) -> Result<bool, String> {
 	let url = "https://www3.unaerp.br/aluno/rs/aluno-online".to_string();
 	let content = "application/x-www-form-urlencoded; charset=UTF-8".to_string();
 
@@ -18,10 +25,41 @@ pub async fn auth(user: String, pss: String) {
 
 	match response {
 		Ok(d) => {
-			// send the uss + pss and credential separatelly
+			println!("recive response from HTTP");
+
+			let credential = d["credencial"].as_str().unwrap_or("");
+			if !credential.is_empty() {
+				let user_vec = format!("{}, {}", user, pss);
+				
+				println!("updating keyring");
+				let _ = save("user_vector", &user_vec);
+				let _ = save("credential", &credential);
+
+				// redirect
+				
+				let app = APP_HANDLE
+				    .get()
+				    .ok_or_else(|| "AppHandle not initialized".to_string())?;
+
+				let window = app
+				    .get_webview_window("main")
+				    .ok_or_else(|| "window main not found".to_string())?;
+								
+				window
+				    .emit("redirect", "./main/main.html")
+				    .map_err(|e| e.to_string())?;
+
+				return Ok(true);
+			}
+			return Err("failed to get credential".to_string());
 		}
 		Err(e) => {
-			println!("{}", e); // error return
+			println!("Error in credential auth: {}", e);
+			return Err(e.to_string());
 		}
 	}
+}
+
+pub fn app_handle_lock(app: &AppHandle) {
+	let _ = APP_HANDLE.set(app.clone());
 }
