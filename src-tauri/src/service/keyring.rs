@@ -21,3 +21,13 @@ pub fn register(header: &str) -> Result<Vec<String>, Box<dyn std::error::Error>>
 		return Err("vector is empty".into());
 	}	
 }
+
+pub fn remove(header: &str) -> Result<(), Box<dyn std::error::Error>> {
+	let entry = Entry::new("noter", &header).map_err(|e| e.to_string())?;
+
+	entry.delete_credential()
+		.inspect(|_| println!("removed keyring: {}", &header))
+		.map_err(|e| e.to_string())?;
+
+	Ok(())
+}

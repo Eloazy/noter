@@ -10,6 +10,7 @@ use tauri::{
 use crate::service::{ 
 	api::post,
 	keyring::save,
+	keyring::remove
 };
 
 static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
@@ -58,6 +59,19 @@ pub async fn auth(user: String, pss: String) -> Result<bool, String> {
 			return Err(e.to_string());
 		}
 	}
+}
+
+#[tauri::command]
+pub fn unauth() -> Result<(), bool> {
+	println!("logoff request");
+	
+	let x = remove("user_vector");
+	let y = remove("credential");
+
+	if x.is_ok() && y.is_ok() {
+		return Ok(());
+	}
+	Err(false)
 }
 
 pub fn app_handle_lock(app: &AppHandle) {

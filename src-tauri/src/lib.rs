@@ -4,6 +4,7 @@ mod service;
 
 use handles::auth::{
     auth,
+    unauth,
     app_handle_lock
 };
 use service::keyring::register;
@@ -50,7 +51,8 @@ pub fn run() {
         })
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
-            auth
+            auth,
+            unauth
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
