@@ -7,5 +7,13 @@ pub async fn auth(user: String, pss: String) {
 
 	let user_credential = format!("usuario={}&senha={}", user, pss).to_string();
 
-	let _ = post(url, content, user_credential, "post".to_string()).await;
+	let response = post(url, content, user_credential, "post".to_string()).await;
+	match response {
+		Ok(d) => {
+			println!("{:#?}", d);
+		}
+		Err(e) => {
+			println!("{}", e);
+		}
+	}
 }

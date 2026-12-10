@@ -1,16 +1,18 @@
-use reqwest::{ Client, Method, header::CONTENT_TYPE };
+use reqwest::{ Client, Method, header::CONTENT_TYPE, StatusCode };
+use serde_json;
+
 pub async fn post(
 	u: String,
 	c: String,
 	b: String,
 	m: String
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<serde_json::Value, String> {
 	
 	let client = Client::new();
 	
 	let method = match m.to_uppercase().as_str() {
 		"POST" => Method::POST,
-		_ => return Ok(()),
+		_ => return Err("Method not expected".into()),
 	};
 
 	let response = client
@@ -18,11 +20,21 @@ pub async fn post(
 		.header(CONTENT_TYPE, c)
 		.body(b)
 		.send()
-		.await?;
-		
-	let response_raw = response.text().await?;
-    println!("Response body:\n'{}'", response_raw);
+		.await
+		.map_err(|e| e.to_string())?;
+	
+	let status = response.status();
 
-    Ok(())
+	let response: Result<serde_json::Value, String> = match status {
+		StatusCode::OK => match response.json::<serde_json::Value>().await {
+			Ok(d) => Ok(d),
+			Err(e) => Err(e.to_string())
+		},
 
+		StatusCode::BAD_REQUEST => Err(response.text().await.unwrap_or_default()),
+
+		_ => Err(format!("Status unexpected: {}", status))
+	};
+
+	response
 }
