@@ -7,7 +7,10 @@ use handles::auth::{
     unauth,
     app_handle_lock
 };
-use service::keyring::register;
+use service::{
+    api::get,
+    keyring::register
+};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -52,7 +55,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             auth,
-            unauth
+            unauth,
+            get
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
