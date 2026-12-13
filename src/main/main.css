@@ -908,3 +908,9 @@ body {
     grid-column: 1 / -1;
   }
 }
+
+.score-pill.empty,
+.final-tag.empty {
+  background: #f3f4f6 !important;
+  color: #6b7280 !important;
+}
